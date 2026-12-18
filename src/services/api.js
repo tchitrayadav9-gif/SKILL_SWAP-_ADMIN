@@ -13,6 +13,20 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const url = error?.config?.url || "";
+    if (status === 401 && !url.includes("/auth/login")) {
+      localStorage.removeItem("skillswap-admin-token");
+      localStorage.removeItem("skillswap-admin-user");
+      window.dispatchEvent(new Event("skillswap-admin-unauthorized"));
+    }
+    return Promise.reject(error);
+  }
+);
+
 export function getErrorMessage(error) {
   return error?.response?.data?.message || error?.message || "Something went wrong. Please try again.";
 }
