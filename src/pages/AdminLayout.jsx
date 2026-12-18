@@ -5,6 +5,7 @@ import {
   FileSpreadsheet,
   FileText,
   FolderTree,
+  GraduationCap,
   Repeat,
   Users
 } from "lucide-react";
@@ -15,6 +16,7 @@ const adminLinks = [
   { to: "/users", label: "Manage Students", icon: Users },
   { to: "/categories", label: "Skill Categories", icon: FolderTree },
   { to: "/skills", label: "Manage Skills", icon: BookOpen },
+  { to: "/resources", label: "Learning Resources", icon: GraduationCap },
   { to: "/swaps", label: "Swap Requests", icon: Repeat },
   { to: "/notes", label: "Notes Management", icon: FileText },
   { to: "/csv-import", label: "CSV Import", icon: FileSpreadsheet }

@@ -62,4 +62,17 @@ export const adminApi = {
     })
 };
 
+export const resourceApi = {
+  list: (params) => api.get("/resources", { params: { includeUnpublished: "true", limit: 100, ...params } }),
+  preview: (id) => api.get(`/resources/${id}/download`, { params: { preview: "true" }, responseType: "blob" }),
+  download: (id) => api.get(`/resources/${id}/download`, { responseType: "blob" }),
+  create: (formData) =>
+    api.post("/resources", formData, {
+      headers: { "Content-Type": "multipart/form-data" }
+    }),
+  update: (id, payload, isMultipart = false) =>
+    api.put(`/resources/${id}`, payload, isMultipart ? { headers: { "Content-Type": "multipart/form-data" } } : undefined),
+  remove: (id) => api.delete(`/resources/${id}`)
+};
+
 export default api;

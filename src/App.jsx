@@ -12,6 +12,7 @@ import ManageCategoriesPage from "./pages/ManageCategoriesPage";
 import ManageSkillsPage from "./pages/ManageSkillsPage";
 import ManageSwapsPage from "./pages/ManageSwapsPage";
 import ManageNotesPage from "./pages/ManageNotesPage";
+import ManageResourcesPage from "./pages/ManageResourcesPage";
 import CsvImportPage from "./pages/CsvImportPage";
 
 function AdminRoutes() {
@@ -26,6 +27,7 @@ function AdminRoutes() {
       <Route path="/skills" element={<ProtectedRoute><ManageSkillsPage /></ProtectedRoute>} />
       <Route path="/swaps" element={<ProtectedRoute><ManageSwapsPage /></ProtectedRoute>} />
       <Route path="/notes" element={<ProtectedRoute><ManageNotesPage /></ProtectedRoute>} />
+      <Route path="/resources" element={<ProtectedRoute><ManageResourcesPage /></ProtectedRoute>} />
       <Route path="/csv-import" element={<ProtectedRoute><CsvImportPage /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
