@@ -10,6 +10,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import ManageUsersPage from "./pages/ManageUsersPage";
 import ManageCategoriesPage from "./pages/ManageCategoriesPage";
 import ManageSkillsPage from "./pages/ManageSkillsPage";
+import ManageSkillRequestsPage from "./pages/ManageSkillRequestsPage";
 import ManageSwapsPage from "./pages/ManageSwapsPage";
 import ManageNotesPage from "./pages/ManageNotesPage";
 import ManageResourcesPage from "./pages/ManageResourcesPage";
@@ -25,6 +26,7 @@ function AdminRoutes() {
       <Route path="/users" element={<ProtectedRoute><ManageUsersPage /></ProtectedRoute>} />
       <Route path="/categories" element={<ProtectedRoute><ManageCategoriesPage /></ProtectedRoute>} />
       <Route path="/skills" element={<ProtectedRoute><ManageSkillsPage /></ProtectedRoute>} />
+      <Route path="/skill-requests" element={<ProtectedRoute><ManageSkillRequestsPage /></ProtectedRoute>} />
       <Route path="/swaps" element={<ProtectedRoute><ManageSwapsPage /></ProtectedRoute>} />
       <Route path="/notes" element={<ProtectedRoute><ManageNotesPage /></ProtectedRoute>} />
       <Route path="/resources" element={<ProtectedRoute><ManageResourcesPage /></ProtectedRoute>} />

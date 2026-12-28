@@ -59,7 +59,10 @@ export const adminApi = {
   importSkillsCsv: (formData) =>
     api.post("/admin/skills/import", formData, {
       headers: { "Content-Type": "multipart/form-data" }
-    })
+    }),
+  listSkillRequests: (params) => api.get("/admin/skill-requests", { params }),
+  approveSkillRequest: (id, payload) => api.patch(`/admin/skill-requests/${id}/approve`, payload),
+  rejectSkillRequest: (id, payload) => api.patch(`/admin/skill-requests/${id}/reject`, payload)
 };
 
 export const resourceApi = {
