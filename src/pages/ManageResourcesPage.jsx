@@ -1,9 +1,19 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Download, Edit3, Eye, Plus, Trash2, Upload, X } from "lucide-react";
+import { Download, Edit3, ExternalLink, Eye, Plus, Trash2, Upload, X } from "lucide-react";
 import AdminLayout from "./AdminLayout";
 import { LoadingState } from "../components/StateBoxes";
 import { catalogApi, getErrorMessage, resourceApi } from "../services/api";
 import { useAuth } from "../context/AuthContext";
+
+const RESOURCE_FORMATS = [
+  "Course PDF",
+  "YouTube Video",
+  "Research Paper",
+  "Textbook",
+  "GATE & Govt Exam"
+];
+
+const EXTRA_CATEGORIES = ["GATE & Govt Exams", "Textbooks", "Research & Journals"];
 
 const emptyForm = {
   title: "",
@@ -11,6 +21,9 @@ const emptyForm = {
   category: "",
   subject: "",
   difficultyLevel: "Beginner",
+  resourceFormat: "Course PDF",
+  externalUrl: "",
+  examOrSource: "",
   pageCount: 25,
   language: "English",
   isPublished: true
@@ -82,7 +95,10 @@ export default function ManageResourcesPage() {
       category: r.category,
       subject: r.subject,
       difficultyLevel: r.difficultyLevel,
-      pageCount: r.pageCount || 25,
+      resourceFormat: r.resourceFormat || "Course PDF",
+      externalUrl: r.externalUrl || "",
+      examOrSource: r.examOrSource || "",
+      pageCount: r.pageCount ?? 25,
       language: r.language || "English",
       isPublished: Boolean(r.isPublished)
     });
@@ -91,8 +107,8 @@ export default function ManageResourcesPage() {
 
   async function handleCreateSubmit(event) {
     event.preventDefault();
-    if (!createFile) {
-      showError("Please choose a PDF file to upload.");
+    if (!createFile && !createForm.externalUrl.trim()) {
+      showError("Please attach a PDF file or enter a Resource URL (YouTube / Paper / Textbook / Exam).");
       return;
     }
 
@@ -100,9 +116,11 @@ export default function ManageResourcesPage() {
     try {
       const fd = new FormData();
       Object.entries(createForm).forEach(([k, v]) => fd.append(k, String(v)));
-      fd.append("file", createFile);
+      if (createFile) {
+        fd.append("file", createFile);
+      }
       await resourceApi.create(fd);
-      showSuccess("New official PDF resource uploaded.");
+      showSuccess("New learning resource added.");
       setCreateForm({
         ...emptyForm,
         category: categories[0]?.category_name || "Programming",
@@ -202,7 +220,7 @@ export default function ManageResourcesPage() {
         <div>
           <h1 className="section-title" style={{ marginBottom: "0.2rem" }}>Learning Resources Library</h1>
           <p style={{ margin: 0, color: "var(--muted)" }}>
-            Manage official English course PDFs, edit details, replace files, and monitor downloads.
+            Manage Course PDFs, YouTube videos, research papers, textbooks, and GATE &amp; Govt Exam study materials.
           </p>
         </div>
         <button
@@ -210,54 +228,84 @@ export default function ManageResourcesPage() {
           className="btn btn-primary"
           onClick={() => setShowUploadForm((prev) => !prev)}
         >
-          <Plus size={17} /> {showUploadForm ? "Close Upload Form" : "Upload Additional PDF"}
+          <Plus size={17} /> {showUploadForm ? "Close Form" : "Add Resource"}
         </button>
       </div>
 
-      {/* Upload Additional PDF Card */}
+      {/* Add Learning Resource Card */}
       {showUploadForm && (
         <form onSubmit={handleCreateSubmit} className="card" style={{ marginBottom: "1.25rem" }}>
           <h2 style={{ marginTop: 0, fontSize: "1.08rem", display: "flex", alignItems: "center", gap: "0.45rem" }}>
-            <Upload size={18} /> Upload Additional Official PDF
+            <Upload size={18} /> Add Learning Resource (PDF or Video / Paper / Book / Exam Link)
           </h2>
 
           <div className="grid grid-3">
             <div className="form-group">
-              <label htmlFor="new-title">Course Title</label>
+              <label htmlFor="new-format">Resource Type</label>
+              <select
+                id="new-format"
+                className="select"
+                value={createForm.resourceFormat}
+                onChange={(e) => {
+                  const fmt = e.target.value;
+                  setCreateForm({
+                    ...createForm,
+                    resourceFormat: fmt,
+                    pageCount: fmt === "YouTube Video" || fmt === "GATE & Govt Exam" ? 0 : createForm.pageCount
+                  });
+                }}
+              >
+                {RESOURCE_FORMATS.map((fmt) => (
+                  <option key={fmt} value={fmt}>{fmt}</option>
+                ))}
+              </select>
+            </div>
+            <div className="form-group">
+              <label htmlFor="new-title">Title</label>
               <input
                 id="new-title"
                 className="input"
                 required
                 value={createForm.title}
                 onChange={(e) => setCreateForm({ ...createForm, title: e.target.value })}
-                placeholder="e.g. Advanced Python Guide"
+                placeholder="e.g. GATE CS Past Papers or Attention Paper"
               />
             </div>
             <div className="form-group">
               <label htmlFor="new-cat">Category</label>
-              <select
+              <input
                 id="new-cat"
-                className="select"
+                list="resource-category-list"
+                className="input"
+                required
                 value={createForm.category}
                 onChange={(e) => setCreateForm({ ...createForm, category: e.target.value })}
-              >
-                {categories.map((c) => (
-                  <option key={c.category_id} value={c.category_name}>{c.category_name}</option>
+              />
+              <datalist id="resource-category-list">
+                {EXTRA_CATEGORIES.map((c) => (
+                  <option key={c} value={c} />
                 ))}
-              </select>
+                {categories.map((c) => (
+                  <option key={c.category_id} value={c.category_name} />
+                ))}
+              </datalist>
             </div>
             <div className="form-group">
-              <label htmlFor="new-subj">Subject</label>
-              <select
+              <label htmlFor="new-subj">Subject / Exam Topic</label>
+              <input
                 id="new-subj"
-                className="select"
+                list="resource-subject-list"
+                className="input"
+                required
                 value={createForm.subject}
                 onChange={(e) => setCreateForm({ ...createForm, subject: e.target.value })}
-              >
+                placeholder="e.g. Python, GATE CS & IT, DBMS"
+              />
+              <datalist id="resource-subject-list">
                 {skills.map((s) => (
-                  <option key={s.skill_id} value={s.skill_name}>{s.skill_name}</option>
+                  <option key={s.skill_id} value={s.skill_name} />
                 ))}
-              </select>
+              </datalist>
             </div>
             <div className="form-group">
               <label htmlFor="new-diff">Difficulty Level</label>
@@ -273,31 +321,51 @@ export default function ManageResourcesPage() {
               </select>
             </div>
             <div className="form-group">
-              <label htmlFor="new-pages">Page Count</label>
+              <label htmlFor="new-source">Source / Platform Tag</label>
+              <input
+                id="new-source"
+                className="input"
+                placeholder="e.g. YouTube · NPTEL, arXiv, GATE IIT"
+                value={createForm.examOrSource}
+                onChange={(e) => setCreateForm({ ...createForm, examOrSource: e.target.value })}
+              />
+            </div>
+            <div className="form-group">
+              <label htmlFor="new-url">External URL (for Video / Paper / Book / Exam)</label>
+              <input
+                id="new-url"
+                type="url"
+                className="input"
+                placeholder="https://www.youtube.com/watch?v=... or https://arxiv.org/..."
+                value={createForm.externalUrl}
+                onChange={(e) => setCreateForm({ ...createForm, externalUrl: e.target.value })}
+              />
+            </div>
+            <div className="form-group">
+              <label htmlFor="new-pages">Page Count (0 for videos/links)</label>
               <input
                 id="new-pages"
                 type="number"
-                min={1}
+                min={0}
                 className="input"
                 value={createForm.pageCount}
                 onChange={(e) => setCreateForm({ ...createForm, pageCount: Number(e.target.value) })}
               />
             </div>
             <div className="form-group">
-              <label htmlFor="new-file">PDF File (.pdf)</label>
+              <label htmlFor="new-file">PDF File (optional if External URL is set)</label>
               <input
                 id="new-file"
                 type="file"
                 accept="application/pdf,.pdf"
                 className="input"
-                required
                 onChange={(e) => setCreateFile(e.target.files?.[0] || null)}
               />
             </div>
           </div>
 
           <div className="form-group">
-            <label htmlFor="new-desc">Course Description</label>
+            <label htmlFor="new-desc">Description</label>
             <textarea
               id="new-desc"
               rows={2}
@@ -318,7 +386,7 @@ export default function ManageResourcesPage() {
               Published immediately
             </label>
             <button type="submit" className="btn btn-primary btn-sm" disabled={creating}>
-              {creating ? "Uploading..." : "Upload PDF"}
+              {creating ? "Saving..." : "Save Resource"}
             </button>
           </div>
         </form>
@@ -342,51 +410,79 @@ export default function ManageResourcesPage() {
             <thead>
               <tr>
                 <th>Subject &amp; Title</th>
+                <th>Type</th>
                 <th>Category</th>
                 <th>Difficulty</th>
-                <th>Pages / Size</th>
+                <th>Pages / Source</th>
                 <th>Downloads</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {resources.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <strong>{r.subject}</strong>
-                    <div style={{ fontSize: "0.82rem", color: "var(--muted)" }}>{r.title}</div>
-                  </td>
-                  <td>{r.category}</td>
-                  <td><span className="badge badge-indigo">{r.difficultyLevel}</span></td>
-                  <td>{r.pageCount}p · {(r.fileSize / 1024).toFixed(0)} KB</td>
-                  <td><strong>{r.downloadCount}</strong></td>
-                  <td>
-                    <span className={`badge ${r.isPublished ? "badge-green" : "badge-amber"}`}>
-                      {r.isPublished ? "Published" : "Unpublished"}
-                    </span>
-                  </td>
-                  <td>
-                    <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
-                      <button type="button" className="btn btn-outline btn-sm" onClick={() => handlePreview(r)} title="Preview PDF">
-                        <Eye size={14} /> View
-                      </button>
-                      <button type="button" className="btn btn-outline btn-sm" onClick={() => handleDownload(r)} title="Download PDF">
-                        <Download size={14} />
-                      </button>
-                      <button type="button" className="btn btn-primary btn-sm" onClick={() => openEditModal(r)}>
-                        <Edit3 size={14} /> Edit
-                      </button>
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleTogglePublish(r)}>
-                        {r.isPublished ? "Unpublish" : "Publish"}
-                      </button>
-                      <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(r)} title="Delete resource">
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {resources.map((r) => {
+                const hasPdf = r.hasPdf !== false && Boolean(r.originalName);
+                const fmt = r.resourceFormat || "Course PDF";
+                return (
+                  <tr key={r.id}>
+                    <td>
+                      <strong>{r.subject}</strong>
+                      <div style={{ fontSize: "0.82rem", color: "var(--muted)" }}>{r.title}</div>
+                    </td>
+                    <td><span className="badge badge-teal">{fmt}</span></td>
+                    <td>{r.category}</td>
+                    <td><span className="badge badge-indigo">{r.difficultyLevel}</span></td>
+                    <td>
+                      {hasPdf
+                        ? `${r.pageCount}p · ${(r.fileSize / 1024).toFixed(0)} KB`
+                        : (r.pageCount > 0 ? `${r.pageCount}p` : "Online")}
+                      {r.examOrSource && (
+                        <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>{r.examOrSource}</div>
+                      )}
+                    </td>
+                    <td><strong>{hasPdf ? r.downloadCount : "—"}</strong></td>
+                    <td>
+                      <span className={`badge ${r.isPublished ? "badge-green" : "badge-amber"}`}>
+                        {r.isPublished ? "Published" : "Unpublished"}
+                      </span>
+                    </td>
+                    <td>
+                      <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
+                        {hasPdf && (
+                          <>
+                            <button type="button" className="btn btn-outline btn-sm" onClick={() => handlePreview(r)} title="Preview PDF">
+                              <Eye size={14} /> View
+                            </button>
+                            <button type="button" className="btn btn-outline btn-sm" onClick={() => handleDownload(r)} title="Download PDF">
+                              <Download size={14} />
+                            </button>
+                          </>
+                        )}
+                        {r.externalUrl && (
+                          <a
+                            href={r.externalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn-outline btn-sm"
+                            title="Open Resource Link"
+                          >
+                            <ExternalLink size={14} /> Open
+                          </a>
+                        )}
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => openEditModal(r)}>
+                          <Edit3 size={14} /> Edit
+                        </button>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleTogglePublish(r)}>
+                          {r.isPublished ? "Unpublish" : "Publish"}
+                        </button>
+                        <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(r)} title="Delete resource">
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -431,7 +527,20 @@ export default function ManageResourcesPage() {
 
             <div className="grid grid-2">
               <div className="form-group">
-                <label htmlFor="edit-title">Course Title</label>
+                <label htmlFor="edit-format">Resource Type</label>
+                <select
+                  id="edit-format"
+                  className="select"
+                  value={editForm.resourceFormat}
+                  onChange={(e) => setEditForm({ ...editForm, resourceFormat: e.target.value })}
+                >
+                  {RESOURCE_FORMATS.map((fmt) => (
+                    <option key={fmt} value={fmt}>{fmt}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-group">
+                <label htmlFor="edit-title">Course / Resource Title</label>
                 <input
                   id="edit-title"
                   className="input"
@@ -442,35 +551,25 @@ export default function ManageResourcesPage() {
               </div>
               <div className="form-group">
                 <label htmlFor="edit-cat">Category</label>
-                <select
+                <input
                   id="edit-cat"
-                  className="select"
+                  list="resource-category-list"
+                  className="input"
+                  required
                   value={editForm.category}
                   onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
-                >
-                  {!categories.some((c) => c.category_name === editForm.category) && (
-                    <option value={editForm.category}>{editForm.category}</option>
-                  )}
-                  {categories.map((c) => (
-                    <option key={c.category_id} value={c.category_name}>{c.category_name}</option>
-                  ))}
-                </select>
+                />
               </div>
               <div className="form-group">
                 <label htmlFor="edit-subj">Subject</label>
-                <select
+                <input
                   id="edit-subj"
-                  className="select"
+                  list="resource-subject-list"
+                  className="input"
+                  required
                   value={editForm.subject}
                   onChange={(e) => setEditForm({ ...editForm, subject: e.target.value })}
-                >
-                  {!skills.some((s) => s.skill_name === editForm.subject) && (
-                    <option value={editForm.subject}>{editForm.subject}</option>
-                  )}
-                  {skills.map((s) => (
-                    <option key={s.skill_id} value={s.skill_name}>{s.skill_name}</option>
-                  ))}
-                </select>
+                />
               </div>
               <div className="form-group">
                 <label htmlFor="edit-diff">Difficulty Level</label>
@@ -486,11 +585,30 @@ export default function ManageResourcesPage() {
                 </select>
               </div>
               <div className="form-group">
+                <label htmlFor="edit-source">Source / Exam Tag</label>
+                <input
+                  id="edit-source"
+                  className="input"
+                  value={editForm.examOrSource}
+                  onChange={(e) => setEditForm({ ...editForm, examOrSource: e.target.value })}
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="edit-url">External URL (optional)</label>
+                <input
+                  id="edit-url"
+                  type="url"
+                  className="input"
+                  value={editForm.externalUrl}
+                  onChange={(e) => setEditForm({ ...editForm, externalUrl: e.target.value })}
+                />
+              </div>
+              <div className="form-group">
                 <label htmlFor="edit-pages">Page Count</label>
                 <input
                   id="edit-pages"
                   type="number"
-                  min={1}
+                  min={0}
                   className="input"
                   value={editForm.pageCount}
                   onChange={(e) => setEditForm({ ...editForm, pageCount: Number(e.target.value) })}
